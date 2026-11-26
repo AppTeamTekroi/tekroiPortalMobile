@@ -38,7 +38,7 @@ class LoginController extends GetxController {
   var searchQuery = "".obs;
   var isLoading = false.obs;
   bool isLoggedIn = false;
-  var isPasswordVisible = true.obs;
+  var isPasswordVisible = false.obs;
   int? UserId;
   int? rollId;
   int? employeeId;
@@ -73,10 +73,12 @@ class LoginController extends GetxController {
   }
 
   void loadInitialData() {
+    if (UserId == null || UserId == 0) return;
     profileController.loadProfile();
     dashboardController.loadDashboard();
     analyticsController.loadAnalytics();
     travelController.loadTravels();
+    travelController.loadCustomers();
     expenseController.loadExpenses();
     timesheetController.UserData();
     timesheetController.ProjectData();
@@ -157,18 +159,23 @@ class LoginController extends GetxController {
             rollId =
                 _asInt(user['role'] ?? user['role_id'] ?? user['roll_id']);
             _applyReportingTo(user, data);
+            final accessToken = _accessTokenFrom(data);
 
             await _storage.saveLogin(
               UserId!,
               UserName!,
               UserEmployeeId!,
-              token: data['token']?.toString(),
               managerId: assignedId.value,
               managerName: assignedName.value,
               roleId: rollId,
+              accessToken: accessToken,
             );
+            if (accessToken == null) {
+              print(
+                'Login succeeded but no access token was found. Keys: ${data.keys.toList()}',
+              );
+            }
             isLoggedIn = true;
-            loadInitialData();
             if (Get.isBottomSheetOpen == true) {
               Get.back();
             }
@@ -237,6 +244,25 @@ class LoginController extends GetxController {
         _asInt(assignedName.value) == assignedId.value) {
       assignedName.value = null;
     }
+  }
+
+  String? _accessTokenFrom(Map<String, dynamic> data) {
+    String? read(dynamic source) {
+      if (source is! Map) return null;
+      final map = Map<String, dynamic>.from(source);
+      for (final key in ['access_token', 'accessToken', 'token']) {
+        final value = map[key]?.toString().trim();
+        if (value == null || value.isEmpty || value.toLowerCase() == 'null') {
+          continue;
+        }
+        return value.toLowerCase().startsWith('bearer ')
+            ? value.substring(7).trim()
+            : value;
+      }
+      return null;
+    }
+
+    return read(data) ?? read(data['data']) ?? read(data['user']);
   }
 
   int? _asInt(dynamic value) {

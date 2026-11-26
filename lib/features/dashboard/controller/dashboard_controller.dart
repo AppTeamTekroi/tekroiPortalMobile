@@ -11,15 +11,8 @@ class DashboardController extends GetxController {
   final dashboardState = ApiResult<DashboardModel>.initial().obs;
   VehicleModel? selectedVehicle;
 
-  @override
-  void onInit() {
-    super.onInit();
-    if (loginController.UserId != 0) {
-      loadDashboard();
-    }
-  }
-
   Future<void> loadDashboard() async {
+    if (loginController.UserId == null || loginController.UserId == 0) return;
     dashboardState.value = ApiResult.loading();
 
     try {

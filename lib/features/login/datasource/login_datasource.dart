@@ -23,12 +23,12 @@ class AuthRepository {
 class AuthService {
   Future<Either<Failure, dynamic>> userList() async {
     try {
-      final url = ApiHelper.withToken(Uri.parse(
+      final url = Uri.parse(
         '${ApiConstants.baseUrl}${ApiConstants.usersList}',
-      ));
+      );
 
       final response = await http.get(
-        url,
+        ApiHelper.withToken(url),
         headers: ApiHelper.getHeaders(),
       );
 
@@ -53,9 +53,9 @@ class AuthService {
 
   Future<Either<Failure, Map<String, dynamic>>> login(String UserName, String Password) async {
     try {
-      final url = ApiHelper.withToken(Uri.parse(
+      final url = Uri.parse(
         '${ApiConstants.authBaseUrl}${ApiConstants.mobileLogin}',
-      ));
+      );
       print('$UserName,$Password');
 
       final Map<String, dynamic> requestBody = {
@@ -64,7 +64,7 @@ class AuthService {
       };
       final response = await http.post(
         url,
-        headers: ApiHelper.getHeaders(),
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestBody),
       );
       print("response in auth");

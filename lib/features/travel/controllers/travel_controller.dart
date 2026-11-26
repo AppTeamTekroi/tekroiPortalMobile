@@ -339,15 +339,6 @@ class TravelController extends GetxController {
   //   }
   // }
 
-  @override
-  void onInit() {
-    super.onInit();
-    if (loginController.UserId != 0) {
-      loadTravels();
-      loadCustomers();
-    }
-  }
-
   void clearForm() {
     dateController.clear();
     checkInController.clear();
@@ -490,6 +481,7 @@ print("inn con$result");
   }
 
   Future<void> loadTravels() async {
+    if (loginController.UserId == null || loginController.UserId == 0) return;
     print("travel loding");
     travelState.value = ApiResult.loading();
 

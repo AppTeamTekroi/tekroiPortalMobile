@@ -30,6 +30,9 @@ class _SparesScreenState extends State<SparesScreen> {
   VehicleController vehicleController = Get.find<VehicleController>();
   final LoginController loginController = Get.find<LoginController>();
   var isSubmitting = false.obs;
+  List<DateTime> _filledDays = [];
+  List<DateTime> _missingDays = [];
+  bool _coverageLoading = true;
 
   @override
   void initState() {
@@ -39,6 +42,85 @@ class _SparesScreenState extends State<SparesScreen> {
       _applyDefaultWhoAssigned();
       if (mounted) setState(() {});
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadCoverage();
+    });
+  }
+
+  DateTime? _parseEntryDate(Map<String, dynamic> entry) {
+    for (final raw in [entry['date'], entry['created_at']]) {
+      final value = raw?.toString().trim() ?? '';
+      if (value.isEmpty) continue;
+      final datePart = value.split(' ').first;
+      for (final format in ['dd-MM-yyyy', 'yyyy-MM-dd', 'dd/MM/yyyy']) {
+        try {
+          return DateFormat(format).parseStrict(datePart);
+        } catch (_) {}
+      }
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+    }
+    return null;
+  }
+
+  bool _belongsToCurrentUser(Map<String, dynamic> entry) {
+    final uid = loginController.UserId;
+    if (uid == null) return true;
+    final raw = entry['user_id'] ?? entry['employee_id'];
+    if (raw == null) return true;
+    final asInt = int.tryParse(raw.toString());
+    if (asInt == null) return true;
+    return asInt == uid;
+  }
+
+  Future<void> _loadCoverage() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final monthStart = DateTime(today.year, today.month, 1);
+    final apiDate = DateFormat('yyyy-MM-dd');
+    final result = await vehicleController.vehicleDataSourceImpl.timesheetslist(
+      context,
+      loginController.UserId.toString(),
+      loginController.rollId.toString(),
+      min: apiDate.format(monthStart),
+      max: apiDate.format(today),
+    );
+    if (!mounted) return;
+    result.fold(
+      (_) {
+        setState(() => _coverageLoading = false);
+      },
+      (data) {
+        final filled = <DateTime>{};
+        final covered = <DateTime>{};
+        if (data is List) {
+          for (final raw in data) {
+            if (raw is! Map) continue;
+            final entry = Map<String, dynamic>.from(raw);
+            if (!_belongsToCurrentUser(entry)) continue;
+            final day = _parseEntryDate(entry);
+            if (day == null) continue;
+            final date = DateTime(day.year, day.month, day.day);
+            if (date.weekday == DateTime.sunday) continue;
+            if (date.isBefore(monthStart) || date.isAfter(today)) continue;
+            covered.add(date);
+            filled.add(date);
+          }
+        }
+        final missing = <DateTime>[];
+        for (var day = monthStart;
+            !day.isAfter(today);
+            day = day.add(const Duration(days: 1))) {
+          if (day.weekday == DateTime.sunday) continue;
+          if (!covered.contains(day)) missing.add(day);
+        }
+        setState(() {
+          _filledDays = filled.toList()..sort();
+          _missingDays = missing;
+          _coverageLoading = false;
+        });
+      },
+    );
   }
 
   void _applyDefaultWhoAssigned() {
@@ -196,7 +278,9 @@ class _SparesScreenState extends State<SparesScreen> {
 
     try {
       final response = await http.post(
-        ApiHelper.withToken(Uri.parse('${ApiConstants.baseUrl}${ApiConstants.timesheetDetails}')),
+        ApiHelper.withToken(
+          Uri.parse('${ApiConstants.baseUrl}${ApiConstants.timesheetDetails}'),
+        ),
         headers: ApiHelper.getHeaders(),
         body: jsonEncode(body),
       );
@@ -217,6 +301,7 @@ class _SparesScreenState extends State<SparesScreen> {
           _scrollController.jumpTo(0);
         }
         setState(() {});
+        _loadCoverage();
         showDialog(
           context: Get.context!,
           builder: (context) => AlertDialog(
@@ -492,13 +577,28 @@ class _SparesScreenState extends State<SparesScreen> {
       appBar: AppBar(
         backgroundColor: Colors.grey.shade100,
         automaticallyImplyLeading: false,
-        title: ContainerWidget.backContainer(
-          () => Get.find<RouteController>().back(),
-          'New Timesheet',
-        ),
+        toolbarHeight: 0,
+        elevation: 0,
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ContainerWidget.backContainer(
+                  () => Get.find<RouteController>().back(),
+                  'New Timesheet',
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(left: 40),
+                  child: _coverageBesideTitle(),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -574,6 +674,44 @@ class _SparesScreenState extends State<SparesScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _coverageBesideTitle() {
+    if (_coverageLoading) {
+      return const Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    final missing = _missingDays.isEmpty
+        ? 'None'
+        : _missingDays.map((date) => date.day.toString()).join(', ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Timesheet Filled Days: ${_filledDays.length}',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.green,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Missing Timesheet Dates: $missing',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.orange,
+          ),
+        ),
+      ],
     );
   }
 
@@ -656,21 +794,22 @@ class _SparesScreenState extends State<SparesScreen> {
                       onTap: () async {
                         final now = DateTime.now();
                         final today = DateTime(now.year, now.month, now.day);
-                        final monthStart = DateTime(now.year, now.month, 1);
-                        final monthEnd = DateTime(now.year, now.month + 1, 0);
+                        // Today plus the previous 7 days (8 dates total).
+                        final firstAllowed =
+                            today.subtract(const Duration(days: 7));
                         final selected = DateTime(
                           form.selectedDate.year,
                           form.selectedDate.month,
                           form.selectedDate.day,
                         );
-                        final inThisMonth = !selected.isBefore(monthStart) &&
-                            !selected.isAfter(monthEnd);
+                        final inRange = !selected.isBefore(firstAllowed) &&
+                            !selected.isAfter(today);
                         final date = await showDatePicker(
                           context: context,
-                          initialDate: inThisMonth ? selected : today,
+                          initialDate: inRange ? selected : today,
                           currentDate: today,
-                          firstDate: monthStart,
-                          lastDate: monthEnd,
+                          firstDate: firstAllowed,
+                          lastDate: today,
                         );
                         if (date == null) return;
                         setState(() {

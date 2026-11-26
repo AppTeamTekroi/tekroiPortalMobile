@@ -35,9 +35,10 @@ class VehicleDataSourceImpl implements VehicleDataSourceRepository {
   @override
   Future<Either<Failure, List<User>>> Users() async {
     try {
-      final response = await
-      http.get(
-        ApiHelper.withToken(Uri.parse("${ApiConstants.baseUrl}${ApiConstants.timesheets}")),
+      final response = await http.get(
+        ApiHelper.withToken(
+          Uri.parse("${ApiConstants.baseUrl}${ApiConstants.timesheets}"),
+        ),
         headers: ApiHelper.getHeaders(),
       );
       print('response of types ${response.body}');
@@ -65,9 +66,10 @@ class VehicleDataSourceImpl implements VehicleDataSourceRepository {
   @override
   Future<Either<Failure, List<Project>>> Projects() async {
     try {
-      final response = await
-      http.get(
-        ApiHelper.withToken(Uri.parse("${ApiConstants.baseUrl}${ApiConstants.timesheets}")),
+      final response = await http.get(
+        ApiHelper.withToken(
+          Uri.parse("${ApiConstants.baseUrl}${ApiConstants.timesheets}"),
+        ),
         headers: ApiHelper.getHeaders(),
       );
       print('response of types ${response.body}');
@@ -205,7 +207,9 @@ class VehicleDataSourceImpl implements VehicleDataSourceRepository {
   Future<Either<Failure, dynamic>> summaryData(BuildContext context, String userId) async {
     try {
       final response = await http.get(
-        ApiHelper.withToken(Uri.parse("${ApiConstants.baseUrl}${ApiConstants.timesheetsMonthlySummary}?user_id=$userId")),
+        ApiHelper.withToken(Uri.parse(
+          "${ApiConstants.baseUrl}${ApiConstants.timesheetsMonthlySummary}?user_id=$userId",
+        )),
         headers: ApiHelper.getHeaders(),
       );
 
@@ -325,8 +329,7 @@ class VehicleDataSourceImpl implements VehicleDataSourceRepository {
     try {
       final url = "${ApiConstants.baseUrl}${ApiConstants.supportJson}?user_id=$userId";
       print("Support $url");
-      final response = await
-      http.get(
+      final response = await http.get(
         ApiHelper.withToken(Uri.parse(url)),
         headers: ApiHelper.getHeaders(),
       );

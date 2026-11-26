@@ -38,10 +38,8 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _navigateToAuth() async {
     await Future.delayed(const Duration(seconds: 3));
     if (loginController.isLoggedIn == true) {
-      loginController.loadInitialData();
       Get.offAll(() => BottomNav());
     } else {
-      loginController.fetchfUsers();
       Get.offAll(() => WelcomePage());
     }
   }

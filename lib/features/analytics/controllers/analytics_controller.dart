@@ -11,15 +11,8 @@ class AnalyticsController extends GetxController {
   final analyticsState = ApiResult<AnalyticsModel>.initial().obs;
   VehicleModel? selectedVehicle;
 
-  @override
-  void onInit() {
-    super.onInit();
-    if (loginController.UserId != 0) {
-      loadAnalytics();
-    }
-  }
-
   Future<void> loadAnalytics() async {
+    if (loginController.UserId == null || loginController.UserId == 0) return;
     analyticsState.value = ApiResult.loading();
 
     try {

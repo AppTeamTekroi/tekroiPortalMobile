@@ -18,15 +18,6 @@ class ExpenseController extends GetxController {
   RouteController routeController = Get.find();
   LoginController loginController = Get.find();
 
-  @override
-  void onInit() {
-    super.onInit();
-    if (loginController.UserId != 0) {
-      loadExpenses();
-    }
-  }
-
-
   RxString searchQuery = "".obs;
   RxString selectedStatus = "All".obs;
   var customer = "".obs;
@@ -585,6 +576,7 @@ class ExpenseController extends GetxController {
   }
   /// 🔥 FETCH
   Future<void> loadExpenses() async {
+    if (loginController.UserId == null || loginController.UserId == 0) return;
     print("loading");
     expenseState.value = ApiResult.loading();
 

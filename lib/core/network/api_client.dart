@@ -3,7 +3,7 @@ import 'api_helper.dart';
 
 class ApiClient {
   Future<http.Response> post(String url, {dynamic body}) async {
-    final headers = ApiHelper.getHeaders();
+    final headers = await ApiHelper.getHeaders();
     return http.post(
       ApiHelper.withToken(Uri.parse(url)),
       headers: headers,
@@ -12,7 +12,7 @@ class ApiClient {
   }
 
   Future<http.Response> get(String url) async {
-    final headers = ApiHelper.getHeaders();
+    final headers = await ApiHelper.getHeaders();
     return http.get(ApiHelper.withToken(Uri.parse(url)), headers: headers);
   }
 }

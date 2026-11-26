@@ -23,7 +23,7 @@ class _BottomNavState extends State<BottomNav> {
   @override
   void initState() {
     super.initState();
-    loginController.attendanceController.loadToday();
+    loginController.loadInitialData();
   }
 
   @override

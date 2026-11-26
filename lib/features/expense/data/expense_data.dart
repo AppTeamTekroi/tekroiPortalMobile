@@ -17,7 +17,9 @@ class ExpenseService {
   Future<Either<Failure, List<ExpenseModel>>> fetchExpenses(String userId) async {
     try {
       final response = await http.get(
-        ApiHelper.withToken(Uri.parse(ApiConstants.baseUrl + ApiConstants.expenseList + userId)),
+        ApiHelper.withToken(
+          Uri.parse(ApiConstants.baseUrl + ApiConstants.expenseList + userId),
+        ),
         headers: headers,
       );
 

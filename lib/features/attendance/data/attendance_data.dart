@@ -95,7 +95,9 @@ class AttendanceService {
     try {
       final request = http.MultipartRequest(
         'POST',
-        ApiHelper.withToken(Uri.parse('${ApiConstants.baseUrl}${ApiConstants.attendanceCheckIn}')),
+        ApiHelper.withToken(
+          Uri.parse('${ApiConstants.baseUrl}${ApiConstants.attendanceCheckIn}'),
+        ),
       );
       request.headers.addAll(ApiHelper.getMultipartHeaders());
 
@@ -134,7 +136,9 @@ class AttendanceService {
     try {
       final request = http.MultipartRequest(
         'POST',
-        ApiHelper.withToken(Uri.parse('${ApiConstants.baseUrl}${ApiConstants.attendanceCheckOut}')),
+        ApiHelper.withToken(
+          Uri.parse('${ApiConstants.baseUrl}${ApiConstants.attendanceCheckOut}'),
+        ),
       );
       request.headers.addAll(ApiHelper.getMultipartHeaders());
       request.fields['user_id'] = userId;

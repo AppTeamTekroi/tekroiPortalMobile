@@ -197,7 +197,9 @@ class _TicketviewpageState extends State<Ticketviewpage> {
 
     try {
       final response = await http.post(
-        ApiHelper.withToken(Uri.parse('${ApiConstants.baseUrl}${ApiConstants.timesheetDetails}')),
+        ApiHelper.withToken(
+          Uri.parse('${ApiConstants.baseUrl}${ApiConstants.timesheetDetails}'),
+        ),
         headers: ApiHelper.getHeaders(),
         body: jsonEncode(body),
       );
@@ -579,21 +581,22 @@ class _TicketviewpageState extends State<Ticketviewpage> {
                       onTap: () async {
                         final now = DateTime.now();
                         final today = DateTime(now.year, now.month, now.day);
-                        final monthStart = DateTime(now.year, now.month, 1);
-                        final monthEnd = DateTime(now.year, now.month + 1, 0);
+                        // Today plus the previous 7 days (8 dates total).
+                        final firstAllowed =
+                            today.subtract(const Duration(days: 7));
                         final selectedDate = DateTime(
                           form.selectedDate.year,
                           form.selectedDate.month,
                           form.selectedDate.day,
                         );
-                        final inThisMonth = !selectedDate.isBefore(monthStart) &&
-                            !selectedDate.isAfter(monthEnd);
+                        final inRange = !selectedDate.isBefore(firstAllowed) &&
+                            !selectedDate.isAfter(today);
                         final date = await showDatePicker(
                           context: context,
-                          initialDate: inThisMonth ? selectedDate : today,
+                          initialDate: inRange ? selectedDate : today,
                           currentDate: today,
-                          firstDate: monthStart,
-                          lastDate: monthEnd,
+                          firstDate: firstAllowed,
+                          lastDate: today,
                         );
                         if (date == null) return;
                         setState(() => form.selectedDate = date);

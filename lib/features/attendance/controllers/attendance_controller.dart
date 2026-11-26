@@ -30,12 +30,6 @@ class AttendanceController extends GetxController {
   static const _inKey = 'attendance_in';
   static const _outKey = 'attendance_out';
 
-  @override
-  void onInit() {
-    super.onInit();
-    loadToday();
-  }
-
   String get _today => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
   Future<void> loadToday() async {

@@ -28,16 +28,18 @@
 	<string></string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSCameraUsageDescription</key>
-	<string>We need the camera to capture your office check-in photo.</string>
 	<key>NSDocumentTypes</key>
 	<array>
 		<string>public.item</string>
 	</array>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app needs access to your location to provide address details.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>We need the camera to capture your office check-in photo.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Camera access may also use the microphone on this device.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>This app needs access to your location to provide address details.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>TEKROI uses your location to record attendance check-in and check-out and to fill address details for travel while you are using the app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>We need access to your photo library to pick files.</string>
 	<key>UIApplicationSceneManifest</key>
@@ -70,13 +72,15 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 </dict>
 </plist>

@@ -13,12 +13,12 @@ Future<void> main() async {
   await Get.putAsync<StorageService>(() async {
     return await StorageService().init();
   });
+
   runApp(const MyApp());
 }
-
-
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Sizer(
@@ -31,7 +31,8 @@ class MyApp extends StatelessWidget {
                 colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
                 useMaterial3: true,
               ),
-              title: 'TEKROI SUPPORT',
+              title: 'Tekroi Support',
+
             // initialRoute: AppPage.initial.toString(),
             // getPages: AppPage.page,
           );

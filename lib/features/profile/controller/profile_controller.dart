@@ -34,13 +34,6 @@ class ProfileController extends GetxController {
   Map<String, dynamic> originalProfile = {};
   LoginController loginController = Get.find();
 
-  @override
-  void onInit() {
-    super.onInit();
-    if (loginController.UserId != 0) {
-      loadProfile();
-    }
-  }
   // void copyforEdit() {
   //   final profile = profileState.value.data;
   //   if (profile != null) {
@@ -83,6 +76,7 @@ class ProfileController extends GetxController {
   }
 
   Future<void> loadProfile() async {
+    if (loginController.UserId == null || loginController.UserId == 0) return;
     print("caling....");
     profileState.value = ApiResult.loading();
     try {

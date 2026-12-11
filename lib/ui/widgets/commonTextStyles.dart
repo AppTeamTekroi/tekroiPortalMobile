@@ -10,7 +10,7 @@ class CommonTextStyles {
     FontWeight? weight,
   }) {
     return Text(
-      title,
+      title?.toString() ?? '',
       style: TextStyle(
         color: titleColor,
             // Color(0xFFFFF100),
@@ -27,7 +27,7 @@ class CommonTextStyles {
     FontWeight? weight,
   }) {
     return Text(
-      title,
+      title?.toString() ?? '',
       style: TextStyle(
         color: titleColor,
         fontSize: Size ?? 13,

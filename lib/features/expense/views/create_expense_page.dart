@@ -70,12 +70,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
                       text: TextSpan(
                         text: "Date",
                         style: TextStyle(color: Colors.black,fontSize: 14, fontWeight: FontWeight.w500,),
-                        children: [
-                          TextSpan(
-                            text: " *",
-                            style: TextStyle(color: Colors.red),
-                          ),
-                        ],
+                        children: const [],
                       ),
                     ),
                     Container(
@@ -85,15 +80,20 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child:
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(controller.dateController.text,
-                            style: TextStyle(color: Colors.black),
-                          ),
-                          Icon(Icons.access_time),
-                        ],
+                      child: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: controller.dateController,
+                        builder: (context, value, _) {
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                value.text,
+                                style: const TextStyle(color: Colors.black),
+                              ),
+                              const Icon(Icons.access_time),
+                            ],
+                          );
+                        },
                       ),
                     ),
 
@@ -105,7 +105,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
 
                     const SizedBox(height: 16),
 
-                    _label("Expense Type", color: Colors.red),
+                    _label("Expense Type"),
                     const SizedBox(height: 10),
 
                     /// ✅ Expense Toggle
@@ -190,6 +190,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
                             /// Customer Dropdown
                             AppDropdown(
                               label: "Customer",
+                              color: Colors.red,
                               value: customers
                                   .contains(controller.customer.value)
                                   ? controller.customer.value
@@ -217,11 +218,10 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
                     AppTextField(
                         controller: controller.descriptionController,
                         hint: "Provide details about the expense...",
-                        label: "Description",
-                        color: Colors.red),
+                        label: "Description"),
                     const SizedBox(height: 16),
 
-                    _label("Bill/Receipt", color: Colors.red),
+                    _label("Bill/Receipt"),
                     UploadBox(
                       showPicker: controller.showPicker.value,
                       onTap: () {
@@ -352,7 +352,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _label("Mode of Travel *", color: Colors.red),
+          _label("Mode of Travel"),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -414,26 +414,22 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
             controller: controller.fromLocationController,
             hint: "Departure city",
             label: "From Location",
-            color: Colors.red,
           ),
           const SizedBox(height: 16),
           AppTextField(
             controller: controller.toLocationController,
             hint: "Arrival city",
             label: "To Location",
-            color: Colors.red,
           ),
           const SizedBox(height: 16),
           AppDateField(
             controller: controller.fromDateController,
             label: "From Date",
-            color: Colors.red,
           ),
           const SizedBox(height: 16),
           AppDateField(
             controller: controller.toDateController,
             label: "To Date",
-            color: Colors.red,
           ),
         ],
       ),
@@ -449,8 +445,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
           // _label("Check-in Date",color: Colors.red),
           AppDateField(
               controller: controller.checkInController,
-              label: "Check-in Date",
-              color: Colors.red),
+              label: "Check-in Date"),
 
           const SizedBox(height: 16),
           // _label("Check-out Date",
@@ -459,7 +454,6 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
           AppDateField(
               controller: controller.checkOutController,
               label: "Check-out Date",
-              color: Colors.red
               // label: "dd/mm/yyyy",
               ),
           // const SizedBox(height: 10),
@@ -488,7 +482,6 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
             controller: controller.hotelNameController,
             hint: "Name Of the hotel",
             label: "Hotel Name",
-            color: Colors.red,
           ),
           const SizedBox(height: 16),
 
@@ -496,7 +489,6 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
             controller: controller.locationController,
             hint: "City,Country",
             label: "Location",
-            color: Colors.red,
           ),
 
           // const SizedBox(height: 16),
@@ -515,21 +507,18 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
             controller: controller.restarteDateController,
             // label: "To Date *",
             label: "Date",
-            color: Colors.red,
           ),
           const SizedBox(height: 16),
           AppTextField(
             controller: controller.restartNmaeController,
             hint: "Name Of the restaurant",
             label: "Restaurant Name",
-            color: Colors.red,
           ),
           const SizedBox(height: 16),
           AppTextField(
             controller: controller.locationController,
             hint: "City,Country",
             label: "Location",
-            color: Colors.red,
           ),
         ],
       ),
@@ -542,43 +531,36 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// Static text
           CommonTextStyles.commonSecondaryStyle(
             title:
                 "Add multiple per diem entries for your stay. All amounts are in INR.",
             Size: 9,
           ),
-          Divider(),
-
-          /// 🔥 Reactive count
-          Obx(() => controller.perDiemList.isEmpty
-              ? Text(
-                  "Added New Entry",
-                )
-              : Text(
-                  "Added Entry (${controller.perDiemList.length})",
-                )),
-          SizedBox(height: 10),
-
-          /// 🔥 Reactive list
-
-          Obx(() => ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: controller.perDiemList.length,
-                itemBuilder: (context, index) {
-                  final entry = controller.perDiemList[index];
-                  return _perDiemCard(entry, controller);
-                },
+          const Divider(),
+          Obx(() => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < controller.perDiemRows.length; i++) ...[
+                    if (i > 0) const Divider(height: 28),
+                    _perDiemInputs(controller, controller.perDiemRows[i], i),
+                  ],
+                ],
               )),
-
-          /// 🔥 Reactive total
           Obx(() => controller.totalAmount > 0
               ? _totalWidget(controller)
               : const SizedBox()),
-
-          // /// Form (non-reactive)
-          _formFields(controller),
+          const SizedBox(height: 16),
+          ButtonBS(
+            title: "Add Entry",
+            prefixIcon: Icons.add,
+            textColor: Colors.white,
+            onPressed: controller.addEntry,
+            backgroundColor: AppColors.blue,
+            prefixIconColor: Colors.white,
+            fontWeight: FontWeight.w500,
+            borderRadius: 8,
+            padding: 5,
+          ),
         ],
       ),
     );
@@ -615,63 +597,29 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
         : const SizedBox());
   }
 
-  Widget _perDiemCard(entry, ExpenseController controller) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text("${entry.location}", style: const TextStyle(fontWeight: FontWeight.w500)),
-                const Spacer(),
-                // Text(entry.monthYear ?? '--'),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
-                  onPressed: () => controller.perDiemList.remove(entry),
-                )
-              ],
-            ),
-            // CommonTextStyles.rowText(key: "Location :", value: entry.location),
-            CommonTextStyles.rowText(
-                key: "Start Date:", value: entry.startDate),
-            CommonTextStyles.rowText(key: "End Date:", value: entry.endDate),
-            CommonTextStyles.rowText(
-              key: "Amount:",
-              value: "₹ ${entry.amount}",
-              rightText: AppColors.green,
-            ),
-            // const SizedBox(height: 6),
-             Text("Details:  ${entry.details}",
-                style: TextStyle(fontWeight: FontWeight.w500)),
-            Text(entry.details),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _formFields(ExpenseController controller) {
+  Widget _perDiemInputs(
+      ExpenseController controller, PerDiemFormRow row, int index) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // AppDateField(
-        //     controller: controller.monthYearController,
-        //     // label: "From Date *",
-        //     label: "Month & Year",
-        //     color: Colors.red),
-        // const SizedBox(height: 16),
+        Row(
+          children: [
+            Text(
+              "Entry ${index + 1}",
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const Spacer(),
+            if (controller.perDiemRows.length > 1)
+              IconButton(
+                icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                onPressed: () => controller.removePerDiemRow(row),
+              ),
+          ],
+        ),
         AppTextField(
-            controller: controller.perDiemlocationController,
+            controller: row.location,
             hint: "City,Country",
-            label: "Location ",
+            label: "City",
             color: Colors.red),
         const SizedBox(height: 16),
         Row(
@@ -680,7 +628,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
             SizedBox(
               width: SizeUtils.width * 0.4,
               child: AppDateField(
-                  controller: controller.startDateController,
+                  controller: row.startDate,
                   label: "Start Date",
                   hint: "dd/mm/yyyy",
                   color: Colors.red),
@@ -688,7 +636,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
             SizedBox(
               width: SizeUtils.width * 0.4,
               child: AppDateField(
-                  controller: controller.endDateController,
+                  controller: row.endDate,
                   label: "End Date",
                   hint: "dd/mm/yyyy",
                   color: Colors.red),
@@ -697,7 +645,7 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
         ),
         const SizedBox(height: 16),
         AppTextField(
-            controller: controller.perDiemAmountController,
+            controller: row.amount,
             hint: "0.00",
             label: "Total Amount(INR)",
             color: Colors.red,
@@ -705,25 +653,11 @@ class _CreateExpensePageState extends State<CreateExpensePage> {
         ),
         const SizedBox(height: 16),
         AppTextField(
-          controller: controller.detailsController,
+          controller: row.details,
           hint: "Provide details abount per diem entry..",
           label: "Details",
-          color: Colors.red,
         ),
-        const SizedBox(height: 16),
-        ButtonBS(
-          title: "Add Entry",
-          prefixIcon: Icons.add,
-          textColor: Colors.white,
-          onPressed: controller.addEntry,
-          backgroundColor: AppColors.blue,
-          prefixIconColor: Colors.white,
-          fontWeight: FontWeight.w500,
-          borderRadius: 8,
-          padding: 5,
-        )
       ],
-      //  ),
     );
   }
 

@@ -102,39 +102,113 @@ class ExpenseController extends GetxController {
   TextEditingController perDiemAmountController = TextEditingController();
 
   var perDiemList = <PerDiemEntry>[].obs;
+  final perDiemRows = <PerDiemFormRow>[].obs;
+  final perDiemTotal = 0.0.obs;
 
   int? editingId;
   String? serverFile;
+
+  ExpenseController() {
+    perDiemRows.add(_newPerDiemRow());
+  }
+
+  PerDiemFormRow _newPerDiemRow() {
+    final row = PerDiemFormRow();
+    row.bind(_syncPerDiemTotal);
+    return row;
+  }
+
+  void _syncPerDiemTotal() {
+    perDiemTotal.value = perDiemRows.fold(0.0, (sum, row) {
+      return sum + (double.tryParse(row.amount.text.trim()) ?? 0);
+    });
+  }
 
   /// 🔥 SETTERS
   void setExpenseType(String value) => expenseType.value = value;
   void setTravelMode(String value) => travelMode.value = value;
   void setCurrency(String value) => currency.value = value;
 
-  /// 🔥 PER DIEM ADD
+  /// Adds another input row under the ones already filled.
+  /// Does not clear those rows and does not submit.
   void addEntry() {
-    if (perDiemAmountController.text.isEmpty) return;
-
-    if(checkDates(startDateController.text,endDateController.text) == false){
-      AppSnackbar.error("Diem Dates should be accurate");
-      return ;
-    }
-    
-    perDiemList.add(
-      PerDiemEntry(
-        location: perDiemlocationController.text,
-        startDate: startDateController.text,
-        endDate: endDateController.text,
-        amount: double.tryParse(perDiemAmountController.text) ?? 0,
-        details: detailsController.text,
-      ),
-    );
-
-    clearPerDiemFields();
+    if (!_validatePerDiemRows()) return;
+    perDiemRows.add(_newPerDiemRow());
+    _syncPerDiemTotal();
   }
 
-  double get totalAmount =>
-      perDiemList.fold(0, (sum, item) => sum + item.amount);
+  void removePerDiemRow(PerDiemFormRow row) {
+    if (perDiemRows.length <= 1) {
+      row.clear();
+      _syncPerDiemTotal();
+      return;
+    }
+    perDiemRows.remove(row);
+    _syncPerDiemTotal();
+    WidgetsBinding.instance.addPostFrameCallback((_) => row.dispose());
+  }
+
+  bool _requireHeaderFields() {
+    if (currency.value.trim().isEmpty) {
+      AppSnackbar.error("Currency is required");
+      return false;
+    }
+    if (amountController.text.trim().isEmpty) {
+      AppSnackbar.error("Amount is required");
+      return false;
+    }
+    if (customer.value.trim().isEmpty) {
+      AppSnackbar.error("Customer is required");
+      return false;
+    }
+    return true;
+  }
+
+  /// Checks every visible row. Inputs stay on screen.
+  bool _validatePerDiemRows() {
+    if (perDiemRows.isEmpty) {
+      perDiemRows.add(_newPerDiemRow());
+    }
+
+    for (var i = 0; i < perDiemRows.length; i++) {
+      final row = perDiemRows[i];
+      final label = perDiemRows.length > 1 ? "Entry ${i + 1}: " : "";
+      final location = row.location.text.trim();
+      final start = row.startDate.text.trim();
+      final end = row.endDate.text.trim();
+      final amountText = row.amount.text.trim();
+
+      if (location.isEmpty) {
+        AppSnackbar.error("${label}City is required");
+        return false;
+      }
+      if (start.isEmpty || end.isEmpty) {
+        AppSnackbar.error("${label}Start date and end date are required");
+        return false;
+      }
+      final amount = double.tryParse(amountText) ?? 0;
+      if (amountText.isEmpty || amount <= 0) {
+        AppSnackbar.error("${label}Total amount is required");
+        return false;
+      }
+      if (checkDates(start, end) == false) {
+        AppSnackbar.error("${label}Diem Dates should be accurate");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Copies the rows that are still on screen into the submit payload.
+  bool commitPerDiemEntry() {
+    if (!_validatePerDiemRows()) return false;
+    perDiemList
+      ..clear()
+      ..addAll(perDiemRows.map((row) => row.toEntry()));
+    return true;
+  }
+
+  double get totalAmount => perDiemTotal.value;
 
   void clearPerDiemFields() {
     monthYearController.clear();
@@ -143,6 +217,31 @@ class ExpenseController extends GetxController {
     perDiemlocationController.clear();
     perDiemAmountController.clear();
     detailsController.clear();
+  }
+
+  void _replacePerDiemRows(List<PerDiemEntry> entries) {
+    final old = List<PerDiemFormRow>.from(perDiemRows);
+    final next = <PerDiemFormRow>[];
+    if (entries.isEmpty) {
+      next.add(_newPerDiemRow());
+    } else {
+      for (final entry in entries) {
+        final row = _newPerDiemRow();
+        row.location.text = entry.location;
+        row.startDate.text = entry.startDate;
+        row.endDate.text = entry.endDate;
+        row.amount.text = entry.amount == 0 ? "" : entry.amount.toString();
+        row.details.text = entry.details;
+        next.add(row);
+      }
+    }
+    perDiemRows.assignAll(next);
+    _syncPerDiemTotal();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final row in old) {
+        row.dispose();
+      }
+    });
   }
 
 
@@ -181,17 +280,16 @@ class ExpenseController extends GetxController {
 
     /// 💰 PER DIEM
     else if (type == "Per_Diem") {
-      perDiemList.clear();
-
-      perDiemList.addAll(
-        model.entries.map((e) => PerDiemEntry(
-          location: e.location ?? "",
-          startDate: e.startDate ?? "",
-          endDate: e.endDate ?? "",
-          amount: double.tryParse(e.amount ?? "0") ?? 0,
-          details: e.details ?? "",
-        )),
-      );
+      final entries = model.entries
+          .map((e) => PerDiemEntry(
+                location: e.location ?? "",
+                startDate: e.startDate ?? "",
+                endDate: e.endDate ?? "",
+                amount: double.tryParse(e.amount ?? "0") ?? 0,
+                details: e.details ?? "",
+              ))
+          .toList();
+      _replacePerDiemRows(entries);
     }
 
     /// 🍽 RESTAURANT (if using)
@@ -244,6 +342,7 @@ class ExpenseController extends GetxController {
     serverFile = null;
     /// 🔹 PER DIEM
     perDiemList.clear();
+    _replacePerDiemRows(const []);
 
     /// 🔹 RESET EDIT MODE
     editingId = null;
@@ -254,6 +353,7 @@ class ExpenseController extends GetxController {
   void prepareNewExpense() {
     clearForm();
     dateController.text = DateFormat("yyyy-MM-dd").format(DateTime.now());
+    update();
   }
   /// 🔥 PAYLOAD BUILDER
   Map<String, dynamic> buildPayload() {
@@ -348,12 +448,16 @@ class ExpenseController extends GetxController {
   }
 
   bool checkDates(String from, String to){
-    DateTime one = DateFormat("yyyy-MM-dd").parse(from);
-    DateTime two = DateFormat("yyyy-MM-dd").parse(to);
-    if(two.isBefore(one)){
+    try {
+      DateTime one = DateFormat("yyyy-MM-dd").parse(from);
+      DateTime two = DateFormat("yyyy-MM-dd").parse(to);
+      if(two.isBefore(one)){
+        return false;
+      }
+      return true;
+    } catch (_) {
       return false;
     }
-    return true;
   }
 
 
@@ -365,91 +469,29 @@ class ExpenseController extends GetxController {
       return false;
     }
 
-    if (expenseType.value.isEmpty) {
-      AppSnackbar.error("Expense type is required");
-      return false;
-    }
-
-    if (dateController.text.isEmpty) {
-      AppSnackbar.error("Date is required");
-      return false;
-    }
-
-    if (expenseType.value != "Per_Diem" &&
-        amountController.text.isEmpty) {
-      AppSnackbar.error("Amount is required");
-      return false;
-    }
-
-    if (customer.value.isEmpty) {
-      AppSnackbar.error("Company is required");
-      return false;
-    }
+    if (!_requireHeaderFields()) return false;
 
     switch (expenseType.value) {
       case "Ticket":
-        if (travelMode.value.isEmpty) {
-          AppSnackbar.error("Travel mode required");
-          return false;
-        }
-        if (fromLocationController.text.isEmpty ||
-            toLocationController.text.isEmpty) {
-          AppSnackbar.error("From & To locations required");
-          return false;
-        }
-        if (fromDateController.text.isEmpty ||
-            toDateController.text.isEmpty) {
-          AppSnackbar.error("Travel dates required");
-          return false;
-        }
-        if(checkDates(fromDateController.text,toDateController.text) == false){
+        if (fromDateController.text.isNotEmpty &&
+            toDateController.text.isNotEmpty &&
+            checkDates(fromDateController.text, toDateController.text) == false) {
           AppSnackbar.error("Travel dates should be accurate");
           return false;
         }
-
-          break;
-
-      case "Hotel":
-        if (hotelNameController.text.isEmpty) {
-          AppSnackbar.error("Hotel name required");
-          return false;
-        }
-        if (locationController.text.isEmpty) {
-          AppSnackbar.error("Hotel location required");
-          return false;
-        }
-        if (checkInController.text.isEmpty ||
-            checkOutController.text.isEmpty) {
-          AppSnackbar.error("Check-in & Check-out required");
-          return false;
-        }
-        if(checkDates(checkInController.text,checkOutController.text) == false){
-          AppSnackbar.error("Hotel Checked should be accurate");
-          return false;
-        }
-
         break;
 
-      case "Restaurant":
-        if (restartNmaeController.text.isEmpty) {
-          AppSnackbar.error("Restaurant name required");
-          return false;
-        }
-        if (restarteDateController.text.isEmpty) {
-          AppSnackbar.error("Restaurant date required");
+      case "Hotel":
+        if (checkInController.text.isNotEmpty &&
+            checkOutController.text.isNotEmpty &&
+            checkDates(checkInController.text, checkOutController.text) == false) {
+          AppSnackbar.error("Hotel Checked should be accurate");
           return false;
         }
         break;
 
       case "Per_Diem":
-        if (perDiemList.isEmpty) {
-          AppSnackbar.error("Add at least one entry");
-          return false;
-        }
-        if (totalAmount == 0) {
-          AppSnackbar.error("Total amount should be greater than 0");
-          return false;
-        }
+        if (!commitPerDiemEntry()) return false;
         break;
     }
 
@@ -629,6 +671,58 @@ class ExpenseController extends GetxController {
       AppSnackbar.error("Something Went Wrong, Try after some time");
       deleteState.value = ApiResult.error(e.toString());
     }
+  }
+}
+
+class PerDiemFormRow {
+  final location = TextEditingController();
+  final startDate = TextEditingController();
+  final endDate = TextEditingController();
+  final amount = TextEditingController();
+  final details = TextEditingController();
+  VoidCallback? _onChanged;
+
+  void bind(VoidCallback onChanged) {
+    _onChanged = onChanged;
+    location.addListener(onChanged);
+    startDate.addListener(onChanged);
+    endDate.addListener(onChanged);
+    amount.addListener(onChanged);
+    details.addListener(onChanged);
+  }
+
+  void clear() {
+    location.clear();
+    startDate.clear();
+    endDate.clear();
+    amount.clear();
+    details.clear();
+  }
+
+  void dispose() {
+    final listener = _onChanged;
+    if (listener != null) {
+      location.removeListener(listener);
+      startDate.removeListener(listener);
+      endDate.removeListener(listener);
+      amount.removeListener(listener);
+      details.removeListener(listener);
+    }
+    location.dispose();
+    startDate.dispose();
+    endDate.dispose();
+    amount.dispose();
+    details.dispose();
+  }
+
+  PerDiemEntry toEntry() {
+    return PerDiemEntry(
+      location: location.text.trim(),
+      startDate: startDate.text.trim(),
+      endDate: endDate.text.trim(),
+      amount: double.tryParse(amount.text.trim()) ?? 0,
+      details: details.text.trim(),
+    );
   }
 }
 

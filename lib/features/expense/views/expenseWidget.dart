@@ -276,10 +276,13 @@ Column(
             //   ],
             // ),
 
-            const SizedBox(height: 8),
-Divider(),
-            CommonTextStyles.commonSecondaryStyle(title: model.description),
-            const SizedBox(height: 8),
+            if ((model.description ?? '').trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Divider(),
+              CommonTextStyles.commonSecondaryStyle(title: model.description),
+              const SizedBox(height: 8),
+            ] else
+              const SizedBox(height: 8),
 
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
